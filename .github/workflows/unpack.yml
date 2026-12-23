@@ -1,0 +1,29 @@
+name: unpack
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack repo zip
+        run: |
+          set -eux
+          mkdir -p /tmp/unpack
+          unzip -o kart-repo.zip -d /tmp/unpack
+          find /tmp/unpack -maxdepth 3 -print
+          SRC=/tmp/unpack
+          if [ ! -f "$SRC/main.ts" ]; then SRC=$(dirname "$(find /tmp/unpack -name main.ts | head -n 1)"); fi
+          test -f "$SRC/main.ts"
+          rm -rf "$SRC/.git" "$SRC/__MACOSX"
+          cp -a "$SRC"/. .
+          rm -rf __MACOSX .github/workflows/unpack.yml
+          rm -f kart-repo.zip
+          if [ -f game/index.html ]; then rm -f index.html; fi
+          git config user.name "muse-nailong"
+          git config user.email "muse-nailong@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Unpack full kart racer repo"
+          git push
